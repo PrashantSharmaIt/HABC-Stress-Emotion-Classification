@@ -1,0 +1,10 @@
+tensorflow
+keras
+numpy
+pandas
+scikit-learn
+scipy
+matplotlib
+seaborn
+openpyxl
+jupyter
