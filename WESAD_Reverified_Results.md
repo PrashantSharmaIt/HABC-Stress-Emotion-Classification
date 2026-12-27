@@ -1,73 +1,62 @@
-# HABC — WESAD reverified results
+# WESAD — reverified results
 
-**Status:** Corrected experiments completed on 26 December 2026. This report accompanies [the reverified notebook](notebooks/WESAD_Reverified_GitHub.ipynb). The original [WESAD notebook](notebooks/WESAD.ipynb) is retained for historical provenance; its results must not be mixed with the corrected results.
+The historical experiment records are archived privately for provenance; the active repository retains only the corrected WESAD notebook. Historical normalization was fitted across all windows before splitting, including held-out subjects. Corrected results use fold-specific training-only normalization, different training limits and seed settings and should not be described as an exact historical reproduction.
 
-## Data and evaluation protocol
+## Protocol and model
 
-- 15 participants: S2–S11 and S13–S17 (6,569 windows).
-- Eight chest channels: three accelerometer axes, ECG, EDA, EMG, respiration and temperature.
-- 10-second windows, 50% overlap; 700 Hz original sampling, decimation to 70 Hz (700 time steps per window). At least 80% valid labels per window; assign the modal valid label.
-- Three classes: baseline (3,502), stress (1,972) and amusement (1,095).
-- StandardScaler fitted independently on training-subject windows only, then applied to the held-out windows. No held-out subject is used to fit the scaler in the corrected evaluation.
-- LOSO: 15 folds, holding out every subject once. Fixed holdout: GroupShuffleSplit, test_size=0.3, random_state=42; training 4,388 windows from subjects S3, S4, S5, S6, S8, S9, S10, S13, S15, S17; testing 2,181 from S2, S7, S11, S14, S16. Five repeated group holdouts are evaluated separately.
+15 subjects (S2–S11, S13–S17), 6,569 windows (baseline 3,502; stress 1,972; amusement 1,095). All eight chest channels: ACC×3, ECG, EDA, EMG, respiration and temperature. 10-second windows with 50% overlap; 700 Hz decimated to 70 Hz, giving 700 time steps. StandardScaler fitted on training subjects alone. Fixed first GroupShuffleSplit holdout (seed 42, test_size=0.3): S2, S7, S11, S14, S16, 2,181 test and 4,388 training windows. Train-only scaling used for each LOSO and group split.
 
-## Training configuration
-
-Maximum 50 epochs (historical maximum 100), batch size 64, early stopping patience 5 (historical 10), monitor training loss, restore best weights, Adam learning rate 0.001, categorical cross-entropy, base random seed 42 (fold-specific seeds). TensorFlow 2.22.0, scikit-learn 1.6.1; Tesla T4 GPU recorded at final summary. Architecture preserved. There were 54 unique completed training runs, 1,701 actual epochs in total (mean 31.5 per run) and 87.39 recorded training minutes, excluding preprocessing and other overhead.
+Same model architecture as SWELL: CNN 6 filters, 3×3 kernel, 1×2 pooling; BiLSTM 64 per direction, custom attention, concatenation, Dense 64 ReLU, dropout .3 and three-class softmax. Maximum 50 epochs, batch 64, training-loss early stopping patience 5, Adam 0.001, seed 42. TensorFlow 2.22.0, scikit-learn 1.6.1, Tesla T4 recorded at final summary. 54 unique completed runs, 1,701 epochs, recorded training time 87.39 minutes.
 
 ## Main results
 
-All scores below are percentages; standard deviations are population standard deviations across subject folds or splits.
-
-| Model | LOSO mean accuracy ± SD | LOSO mean macro-F1 | Fixed holdout accuracy | Fixed holdout macro-F1 |
+| Model | LOSO accuracy ± SD (%) | LOSO macro-F1 (%) | Fixed holdout accuracy (%) | Fixed holdout macro-F1 (%) |
 |---|---:|---:|---:|---:|
 | HABC | 57.90 ± 20.55 | 41.34 | 58.05 | 50.95 |
-| CNN only | 45.69 ± 20.40 | 31.87 | 57.04 | 47.13 |
-| BiLSTM only | 61.41 ± 21.81 | 47.37 | 61.12 | 56.47 |
-| CNN + BiLSTM (no attention) | — | — | 54.29 | 47.64 |
+| CNN-only | 45.69 ± 20.40 | 31.87 | 57.04 | 47.13 |
+| BiLSTM-only | 61.41 ± 21.81 | 47.37 | 61.12 | 56.47 |
 | BiLSTM + attention | — | — | 56.35 | 48.39 |
+| CNN + BiLSTM without attention | — | — | 54.29 | 47.64 |
 
-HABC repeated five-split cross-subject accuracy: **62.72 ± 3.24%**; mean macro-F1: **53.10 ± 5.29%**. The first split is the fixed ablation holdout and reuses its predictions. HABC pooled LOSO (all 6,569 out-of-fold predictions) accuracy: **57.95%**, macro-F1: **46.41%**. Pooled metrics are not the arithmetic mean of subject-level metrics.
+HABC pooled LOSO accuracy 57.95%, macro-F1 46.41%; repeated five-subject-group splits mean accuracy 62.72 ± 3.24%, macro-F1 53.10 ± 5.29%. Mean-fold metrics, pooled LOSO and fixed holdout metrics are distinct.
 
-### Historical manuscript values versus corrected results
+| Historical manuscript metric | Historical (%) | Corrected (%) |
+|---|---:|---:|
+| HABC LOSO accuracy | 63.06 | 57.90 |
+| HABC fixed ablation accuracy | 55.11 | 58.05 |
+| Clean robustness accuracy | 54.15 | 58.05 |
+| CNN ablation accuracy | 33.38 | 57.04 |
+| CNN LOSO statistical accuracy | 54.12 | 45.69 |
+| BiLSTM ablation accuracy | 59.56 | 61.12 |
+| BiLSTM LOSO statistical accuracy | 58.78 | 61.41 |
+| LOSO mean macro-F1 | 49.98 | 41.34 |
+| Fixed holdout class-wise macro-F1 | 55.42 (unconfirmed) | 50.95 |
 
-| Metric | Historical (%) | Corrected (%) | Interpretation |
-|---|---:|---:|---|
-| HABC LOSO accuracy | 63.06 | 57.90 | Mean of 15 subject folds |
-| HABC fixed ablation accuracy | 55.11 | 58.05 | Single grouped holdout |
-| HABC clean robustness | 54.15 | 58.05 | Same holdout; corrected run reuses ablation checkpoint |
-| CNN-only ablation accuracy | 33.38 | 57.04 | Single grouped holdout |
-| CNN-only statistical-table accuracy | 54.12 | 45.69 | Subject-level LOSO mean |
-| BiLSTM-only ablation accuracy | 59.56 | 61.12 | Single grouped holdout |
-| BiLSTM-only statistical-table accuracy | 58.78 | 61.41 | Subject-level LOSO mean |
-| HABC LOSO macro-F1 | 49.98 | 41.34 | Mean of fold macro-F1 scores |
-| HABC class-wise macro-F1 | 55.42* | 50.95 | Fixed holdout; corrected predictions reused |
+Historical ablation and robustness used separate training; the corrected robustness shares the ablation checkpoint. The historical 55.42% class-wise value could not be verified from retained original output/prediction evidence.
 
-\* Historical 55.42% could not be independently confirmed from the retained original prediction/output evidence. It should not be treated as verified. The historical WESAD code fitted global normalization before evaluation, which included held-out subjects. The corrected protocol fixes this leakage. Differences cannot be attributed solely to normalization because training limits, early stopping and randomization also changed.
+## Paired LOSO significance
 
-## Statistical comparison (15 paired LOSO folds)
+| Comparison | Paired t p | Wilcoxon p |
+|---|---:|---:|
+| HABC vs CNN | 0.027976 | 0.027708 |
+| HABC vs BiLSTM | 0.181181 | 0.132957 |
 
-| Comparison | HABC mean | Baseline mean | Paired t-test p | Wilcoxon p |
-|---|---:|---:|---:|---:|
-| HABC vs CNN | 57.90% | 45.69% | 0.027976 | 0.027708 |
-| HABC vs BiLSTM | 57.90% | 61.41% | 0.181181 | 0.132957 |
+Neither comparison remains significant after Holm correction for the two comparisons within each test family. BiLSTM-only is more accurate than HABC on both LOSO and fixed holdout.
 
-The CNN comparison is nominally significant at unadjusted alpha=0.05; after Holm correction for two comparisons within each test family (CNN adjusted p ≈ 0.05595 and 0.05542), neither comparison is significant. The tests use the same held-out subjects and matching test indices and labels. Overlapping training folds limit inferential interpretation. BiLSTM-only exceeds HABC in both LOSO and the fixed ablation holdout; no universal superiority claim is supported.
+## Robustness and class-wise evaluation
 
-## Robustness (fixed holdout, 2,181 windows)
+Same fixed holdout HABC checkpoint, 2,181 test samples. Gaussian noise in normalized space, seed 42, random element-wise zero masking.
 
-The same HABC checkpoint and normalized test windows as the ablation experiment were reused. No extra training was performed. Gaussian noise is added to normalized test inputs using global signal power and seed 42. Missingness uses random element-wise zero masking in normalized space (zero corresponds to the training-feature mean). Single perturbation seed; not a claim about performance under real-world sensor outages.
-
-| SNR (dB) | Accuracy (%) |
+| SNR | Accuracy (%) |
 |---|---:|
 | Clean | 58.05 |
-| 30 | 58.09 |
-| 20 | 58.05 |
-| 10 | 58.41 |
-| 5 | 57.82 |
-| 0 | 55.20 |
+| 30 dB | 58.09 |
+| 20 dB | 58.05 |
+| 10 dB | 58.41 |
+| 5 dB | 57.82 |
+| 0 dB | 55.20 |
 
-| Missing values (%) | Accuracy (%) |
+| Missing (%) | Accuracy (%) |
 |---|---:|
 | 0 | 58.05 |
 | 5 | 58.00 |
@@ -76,21 +65,16 @@ The same HABC checkpoint and normalized test windows as the ablation experiment 
 | 20 | 56.81 |
 | 30 | 55.80 |
 
-## Class-wise metrics
-
 | Class | Pooled LOSO F1 (%) | Fixed holdout F1 (%) |
 |---|---:|---:|
 | Baseline | 73.75 | 65.48 |
 | Stress | 51.73 | 57.89 |
 | Amusement | 13.74 | 29.49 |
-| Macro average | 46.41 | 50.95 |
 
-Amusement classification remains weak. Subject-level variability and class imbalance are important limitations.
+Subject heterogeneity, class imbalance, weak amusement classification, overlapping LOSO training sets and single-seed perturbations limit claims.
 
-## Verification and publication boundary
+## Verification
 
-The completed Colab notebook and private result archive were inspected. All 137 manifest entries matched the saved file hashes and sizes. For all 54 model training records, the training/test indices, ground-truth labels, predicted classes, probability argmax and saved accuracy/F1 matched; all 20 distinct split scalers were independently refitted from the supplied unnormalized window cache and matched the saved training-only statistics. The paired tests, 12 robustness prediction records and confusion matrices were recalculated and matched. This audit did not retrain models, regenerate their probabilities from weights, or re-extract windows from the original participant pickle recordings.
+All 137 manifest entries matched hashes and sizes. All 54 saved training records matched their prediction metrics and corresponding train/test indices and labels. All 20 distinct training-split scalers independently refitted from the unnormalized window cache matched saved statistics. Paired tests, robustness prediction records, and confusion matrices matched. No retraining, independent model inference or raw-window re-extraction was performed for the audit.
 
-The repository-ready notebook preserves the historical corrected execution outputs; only headings, configurable paths, fresh-run fold limit, dynamic run IDs and removal of the unexecuted full-dataset sanity cell were changed for publication. The revised source was syntax-checked, not re-executed. For exact reruns, use the same environment and authorized dataset files; bitwise-identical GPU training is not guaranteed.
-
-The source notebook, aggregate metrics and figures are suitable for research documentation. Keep dataset caches, raw physiological data, individual prediction files and checkpoints off the public repository unless the dataset terms explicitly permit redistribution. The full private evidence archive can be retained for authorized supervisor review.
+The [publication notebook](notebooks/WESAD_Reverified_GitHub.ipynb) retains original outputs with headings, configurable paths, fresh-run fold limit and dynamic run IDs; the unexecuted sanity cell was removed. Publishing edits were syntax-checked, not re-executed. Keep raw data and private evidence off public GitHub.
