@@ -1,10 +1,19 @@
-tensorflow
-keras
+# HABC - WESAD and SWELL-KW
+
+# Verified experiment versions
+tensorflow==2.22.0
+scikit-learn==1.6.1
+
+# Data processing
 numpy
 pandas
-scikit-learn
 scipy
+openpyxl
+
+# Data visualization
 matplotlib
 seaborn
-openpyxl
+
+# Notebook environment
 jupyter
+ipykernel
