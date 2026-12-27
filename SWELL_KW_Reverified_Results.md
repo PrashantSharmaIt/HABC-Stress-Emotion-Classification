@@ -84,4 +84,4 @@ The private results export contains 287 files including a manifest with 286 entr
 
 Total actual epochs: 2,831; mean 33.70 per run; recorded training time 70.29 minutes (excludes checkpoint overhead). GPU at final summary time was not detected; the GPU identity for the original training is not independently established.
 
-The public notebook is a publication copy with duplicate HABC cells removed, compact logs, configurable paths and headings. It retains final results and plots. Only syntax validation was performed after these changes. Raw cache, individual predictions, checkpoints and the full export remain private.
+The public notebook retains the original executed experimental code and saved outputs, including training logs and final results. Raw dataset caches, individual prediction files, model checkpoints and the full verification export remain private.
